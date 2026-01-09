@@ -2,19 +2,16 @@
   "name": "Monster",
   "tree": {
     "$className": "DataModel",
-
     "ReplicatedStorage": {
       "Shared": {
         "$path": "src/shared"
       }
     },
-
     "ServerScriptService": {
       "Server": {
         "$path": "src/server"
       }
     },
-
     "StarterPlayer": {
       "StarterPlayerScripts": {
         "Client": {
@@ -22,7 +19,9 @@
         }
       }
     },
-
+    "StarterPack": {
+      "$path": "src/tools"
+    },
     "Workspace": {
       "$properties": {
         "FilteringEnabled": true
