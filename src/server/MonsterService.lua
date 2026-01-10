@@ -28,13 +28,15 @@ function MonsterService:Start()
 
 		local leaderstats = Instance.new("Folder")
 		leaderstats.Name = "leaderstats"
-		leaderstats.Parent = player
 		
 		local kills = Instance.new("IntValue")
-		kills.Name = "Zombies"
+		kills.Name = "Kills" -- 'Zombies'에서 'Kills'로 바꿔보겠습니다.
 		kills.Value = 0
 		kills.Parent = leaderstats
-		print("MonsterService: Leaderstats DONE for " .. player.Name)
+		
+		-- 중요한 부분: 안의 내용물을 다 만들고 나서 마지막에 플레이어에게 넣습니다.
+		leaderstats.Parent = player
+		print("MonsterService: Leaderstats UI force-synced for " .. player.Name)
 	end
 
 	Players.PlayerAdded:Connect(SetupLeaderstats)
@@ -111,8 +113,8 @@ function MonsterService:SpawnMonster(monsterType, spawnerPart)
 			local creatorTag = ai.Humanoid:FindFirstChild("creator")
 			if creatorTag and creatorTag.Value then
 				local player = creatorTag.Value
-				if player:FindFirstChild("leaderstats") and player.leaderstats:FindFirstChild("Zombies") then
-					player.leaderstats.Zombies.Value += 1
+				if player:FindFirstChild("leaderstats") and player.leaderstats:FindFirstChild("Kills") then
+					player.leaderstats.Kills.Value += 1
 					print(player.Name .. " earned a zombie kill!")
 				end
 			end

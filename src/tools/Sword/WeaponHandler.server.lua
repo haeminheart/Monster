@@ -1,23 +1,14 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Debris = game:GetService("Debris")
-local WeaponConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponConfig"))
 
 local Tool = script.Parent
+local WeaponConfigModule = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponConfig"))
+local WeaponConfig = WeaponConfigModule[Tool.Name] or WeaponConfigModule.Sword
 local Remote = Tool:WaitForChild("RemoteEvent")
 
 local WeaponHandler = {}
 
--- [AUTO-SETUP] Create Handle if missing
-if not Tool:FindFirstChild("Handle") then
-	local handle = Instance.new("Part")
-	handle.Name = "Handle"
-	handle.Size = Vector3.new(0.5, 4, 0.5)
-	handle.Color = Color3.new(0.8, 0.8, 0.8) -- Grey/Silver
-	handle.Material = Enum.Material.Metal
-	handle.Position = Vector3.new(0, 5, 0)
-	handle.Parent = Tool
-	print("WeaponHandler: Auto-created Handle for Sword")
-end
+local WeaponHandler = {}
 
 -- Function to handle attack
 function WeaponHandler:OnAttack(player)
@@ -34,6 +25,12 @@ function WeaponHandler:OnAttack(player)
 	local swordLength = handle.Size.Y
 	local hitboxSize = Vector3.new(WeaponConfig.HitboxSize.X, swordLength + 1, WeaponConfig.HitboxSize.Z)
 	
+	-- [NEW] Apply Range Buff if active
+	local rangeBuff = character:FindFirstChild("RangeBuff")
+	if rangeBuff and rangeBuff:IsA("NumberValue") then
+		hitboxSize *= rangeBuff.Value
+		print("RANGE BUFF ACTIVE! Multiplied Size:", hitboxSize)
+	end
 	-- Position the hitbox at the center of the blade (Handle's top half)
 	local hitboxCFrame = handle.CFrame * CFrame.new(0, 0, 0) 
 	
@@ -68,8 +65,15 @@ function WeaponHandler:OnAttack(player)
 			self:TagHumanoid(hum, player)
 			
 			-- 3. Deal Damage
-			hum:TakeDamage(WeaponConfig.Damage)
-			print("Hit " .. part.Parent.Name .. " for " .. WeaponConfig.Damage .. " damage!")
+			local finalDamage = WeaponConfig.Damage
+			local powerBuff = character:FindFirstChild("PowerBuff")
+			if powerBuff and powerBuff:IsA("NumberValue") then
+				finalDamage *= powerBuff.Value
+				print("POWER BUFF ACTIVE! Multiplied Damage:", finalDamage)
+			end
+			
+			hum:TakeDamage(finalDamage)
+			print("Hit " .. part.Parent.Name .. " for " .. finalDamage .. " damage!")
 			
 			-- 4. Play Hit Sound (Optional)
 			local sound = Instance.new("Sound")

@@ -178,6 +178,18 @@ function MonsterAI:Attack()
 		-- Simple damage logic
 		if self.Target and self.Target:FindFirstChild("Humanoid") then
 			self.Target.Humanoid:TakeDamage(self.Config.Damage)
+			print("MonsterAI: Damage dealt to " .. self.Target.Name)
+			
+			-- Play damage sound
+			local sound = Instance.new("Sound")
+			sound.SoundId = "rbxassetid://12222200" -- Classic 'Oof' sound as a test/fallback
+			sound.Volume = 1.0
+			sound.Parent = self.Target:FindFirstChild("Head") or self.Target.PrimaryPart
+			
+			if sound.Parent then
+				sound:Play()
+				game:GetService("Debris"):AddItem(sound, 2)
+			end
 		end
 		
 		self:PlayAnimation("Attack")

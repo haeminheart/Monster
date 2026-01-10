@@ -1,8 +1,8 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local WeaponConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponConfig"))
-
 local Tool = script.Parent
+local WeaponConfigModule = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponConfig"))
+local WeaponConfig = WeaponConfigModule[Tool.Name] or WeaponConfigModule.Sword
 local Remote = Tool:WaitForChild("RemoteEvent")
 
 local Player = Players.LocalPlayer
@@ -43,17 +43,29 @@ Tool.Activated:Connect(function()
 	isCooldown = true
 	print("SwordClient: Activated (Swing)")
 	
-	-- 1. Play Animation
+	-- 1. Calculate Buffs
+	local animSpeed = 1
+	local cooldownMultiplier = 1
+	
+	local speedBuff = Character and Character:FindFirstChild("SpeedBuff")
+	if speedBuff and speedBuff:IsA("NumberValue") then
+		cooldownMultiplier = speedBuff.Value -- e.g. 0.5
+		animSpeed = 1 / cooldownMultiplier -- e.g. 2.0x speed
+		print("DEBUG: Attack Speed Boost Active! Speed:", animSpeed)
+	end
+
+	-- 2. Play Animation
 	if AttackTrack then
+		AttackTrack:AdjustSpeed(animSpeed)
 		AttackTrack:Play()
 	else
 		warn("SwordClient: No AttackTrack found!")
 	end
 	
-	-- 2. Inform Server
+	-- 3. Inform Server
 	Remote:FireServer()
 	
-	-- 3. Cooldown
-	task.wait(WeaponConfig.Cooldown)
+	-- 4. Cooldown
+	task.wait(WeaponConfig.Cooldown * cooldownMultiplier)
 	isCooldown = false
 end)
