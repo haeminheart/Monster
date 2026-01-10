@@ -5,6 +5,8 @@ local WeaponConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChi
 local Tool = script.Parent
 local Remote = Tool:WaitForChild("RemoteEvent")
 
+local WeaponHandler = {}
+
 -- [AUTO-SETUP] Create Handle if missing
 if not Tool:FindFirstChild("Handle") then
 	local handle = Instance.new("Part")
@@ -18,16 +20,17 @@ if not Tool:FindFirstChild("Handle") then
 end
 
 -- Function to handle attack
-local function OnAttack(player)
+function WeaponHandler:OnAttack(player)
 	local character = player.Character
 	if not character then return end
+	
+	local rootPart = character:FindFirstChild("HumanoidRootPart")
+	if not rootPart then return end
 	
 	local handle = Tool:FindFirstChild("Handle")
 	if not handle then return end
 	
 	-- 1. Calculate Dynamic Hitbox based on Handle (Sword) size
-	-- We assume Y is the length of the sword. 
-	-- We make the box slightly wider (5x5) and as long as the handle + 2 studs.
 	local swordLength = handle.Size.Y
 	local hitboxSize = Vector3.new(WeaponConfig.HitboxSize.X, swordLength + 1, WeaponConfig.HitboxSize.Z)
 	
@@ -61,6 +64,9 @@ local function OnAttack(player)
 		if hum and hum.Health > 0 and not hitHumanoids[hum] then
 			hitHumanoids[hum] = true
 			
+			-- [NEW] Tag the humanoid for the kill counter
+			self:TagHumanoid(hum, player)
+			
 			-- 3. Deal Damage
 			hum:TakeDamage(WeaponConfig.Damage)
 			print("Hit " .. part.Parent.Name .. " for " .. WeaponConfig.Damage .. " damage!")
@@ -75,8 +81,26 @@ local function OnAttack(player)
 	end
 end
 
+-- [NEW] Function to tag humanoids for kill credit
+function WeaponHandler:TagHumanoid(humanoid, player)
+	-- Remove old tag if exists
+	local existingTag = humanoid:FindFirstChild("creator")
+	if existingTag then
+		existingTag:Destroy()
+	end
+	
+	-- Create new tag
+	local tag = Instance.new("ObjectValue")
+	tag.Name = "creator"
+	tag.Value = player
+	tag.Parent = humanoid
+	
+	-- Cleanup tag after a few seconds if no more hits
+	Debris:AddItem(tag, 3)
+end
+
 -- Listen for Client request
 Remote.OnServerEvent:Connect(function(player)
 	print("Server received attack request from " .. player.Name)
-	OnAttack(player)
+	WeaponHandler:OnAttack(player)
 end)

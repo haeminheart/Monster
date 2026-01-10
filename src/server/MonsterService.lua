@@ -1,8 +1,11 @@
+print("MonsterService: Loading module...")
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
 local MonsterAI = require(script.Parent.MonsterAI)
 local MonsterConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MonsterConfig"))
+print("MonsterService: Requires done")
 
 local MonsterService = {}
 local activeMonsters = {}
@@ -10,6 +13,36 @@ local spawnerOccupancy = {} -- [SpawnerPart] = MonsterInstance
 
 function MonsterService:Start()
 	print("MonsterService Started")
+	
+	-- [NEW] Create Leaderstats for players
+	local function SetupLeaderstats(player)
+		-- Wait a bit for player to fully initialize
+		task.wait(0.5)
+		if not player:IsDescendantOf(game:GetService("Players")) then return end
+
+		print("MonsterService: Setting up leaderstats for " .. player.Name)
+		
+		-- Remove old leaderstats if exists (to avoid duplicates)
+		local old = player:FindFirstChild("leaderstats")
+		if old then old:Destroy() end
+
+		local leaderstats = Instance.new("Folder")
+		leaderstats.Name = "leaderstats"
+		leaderstats.Parent = player
+		
+		local kills = Instance.new("IntValue")
+		kills.Name = "Zombies"
+		kills.Value = 0
+		kills.Parent = leaderstats
+		print("MonsterService: Leaderstats DONE for " .. player.Name)
+	end
+
+	Players.PlayerAdded:Connect(SetupLeaderstats)
+	
+	-- Handle players who might have joined early (Studio testing)
+	for _, player in ipairs(Players:GetPlayers()) do
+		SetupLeaderstats(player)
+	end
 	
 	-- Connect Heartbeat for AI updates
 	RunService.Heartbeat:Connect(function(dt)
@@ -74,6 +107,16 @@ function MonsterService:SpawnMonster(monsterType, spawnerPart)
 	-- Cleanup on death
 	if ai.Humanoid then
 		ai.Humanoid.Died:Connect(function()
+			-- [NEW] Award kill points to the creator
+			local creatorTag = ai.Humanoid:FindFirstChild("creator")
+			if creatorTag and creatorTag.Value then
+				local player = creatorTag.Value
+				if player:FindFirstChild("leaderstats") and player.leaderstats:FindFirstChild("Zombies") then
+					player.leaderstats.Zombies.Value += 1
+					print(player.Name .. " earned a zombie kill!")
+				end
+			end
+			
 			task.wait(3) -- Wait a bit before cleanup
 			monsterModel:Destroy()
 			
