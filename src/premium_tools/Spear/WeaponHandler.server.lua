@@ -1,0 +1,95 @@
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Debris = game:GetService("Debris")
+
+local Tool = script.Parent
+local WeaponConfigModule = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponConfig"))
+local WeaponConfig = WeaponConfigModule[Tool.Name] or WeaponConfigModule.Sword
+local Remote = Tool:WaitForChild("RemoteEvent")
+
+local WeaponHandler = {}
+
+-- Function to handle attack
+function WeaponHandler:OnAttack(player)
+	local character = player.Character
+	if not character then return end
+	
+	local rootPart = character:FindFirstChild("HumanoidRootPart")
+	if not rootPart then return end
+	
+	local handle = Tool:FindFirstChild("Handle")
+	if not handle then return end
+	
+	-- 1. Calculate Dynamic Hitbox
+	local weaponLength = handle.Size.Y
+	local hitboxSize = Vector3.new(WeaponConfig.HitboxSize.X, weaponLength + WeaponConfig.HitboxSize.Y, WeaponConfig.HitboxSize.Z)
+	
+	-- Apply Range Buff if active
+	local rangeBuff = character:FindFirstChild("RangeBuff")
+	if rangeBuff and rangeBuff:IsA("NumberValue") then
+		hitboxSize *= rangeBuff.Value
+	end
+    
+	local hitboxCFrame = handle.CFrame * CFrame.new(0, 0, 0) 
+	
+	-- [DEBUG] Visualize Hitbox
+	local visualBox = Instance.new("Part")
+	visualBox.Name = "HitboxVisual"
+	visualBox.Size = hitboxSize
+	visualBox.CFrame = hitboxCFrame
+	visualBox.Anchored = true
+	visualBox.CanCollide = false
+	visualBox.CanQuery = false
+	visualBox.Transparency = 0.5
+	visualBox.Color = Color3.new(0.3, 0.7, 1) -- Blueish for Spear range
+	visualBox.Material = Enum.Material.ForceField
+	visualBox.Parent = workspace
+	Debris:AddItem(visualBox, 0.4)
+	
+	-- 2. Detection
+	local overlapParams = OverlapParams.new()
+	overlapParams.FilterDescendantsInstances = {character}
+	overlapParams.FilterType = Enum.RaycastFilterType.Exclude
+	
+	local parts = workspace:GetPartBoundsInBox(hitboxCFrame, hitboxSize, overlapParams)
+	local hitHumanoids = {}
+	
+	for _, part in ipairs(parts) do
+		local hum = part.Parent:FindFirstChild("Humanoid")
+		if hum and hum.Health > 0 and not hitHumanoids[hum] then
+			hitHumanoids[hum] = true
+			
+			self:TagHumanoid(hum, player)
+			
+			-- 3. Deal Damage
+			local finalDamage = WeaponConfig.Damage
+			local powerBuff = character:FindFirstChild("PowerBuff")
+			if powerBuff and powerBuff:IsA("NumberValue") then
+				finalDamage *= powerBuff.Value
+			end
+			
+			hum:TakeDamage(finalDamage)
+			print("Spear hit " .. part.Parent.Name .. " for " .. finalDamage .. " damage!")
+			
+			-- 4. Play Hit Sound
+			local sound = Instance.new("Sound")
+			sound.SoundId = "rbxassetid://131237241"
+			sound.Parent = rootPart
+			sound:Play()
+			Debris:AddItem(sound, 1)
+		end
+	end
+end
+
+function WeaponHandler:TagHumanoid(humanoid, player)
+	local existingTag = humanoid:FindFirstChild("creator")
+	if existingTag then existingTag:Destroy() end
+	local tag = Instance.new("ObjectValue")
+	tag.Name = "creator"
+	tag.Value = player
+	tag.Parent = humanoid
+	Debris:AddItem(tag, 3)
+end
+
+Remote.OnServerEvent:Connect(function(player)
+	WeaponHandler:OnAttack(player)
+end)

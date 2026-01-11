@@ -1,9 +1,15 @@
 print("init.server.lua is running!")
 local MonsterService = require(script.MonsterService)
 local PowerupService = require(script.PowerupService)
+local ShopService = require(script.ShopService)
+local CheatService = require(script.CheatService)
+local InventoryService = require(script.InventoryService)
 
 MonsterService:Start()
 PowerupService:Start()
+ShopService:Start()
+CheatService:Start()
+InventoryService:Start()
 
 -- Temporary: Spawn a monster for testing after a short delay
 task.delay(5, function()

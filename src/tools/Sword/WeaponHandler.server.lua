@@ -23,7 +23,7 @@ function WeaponHandler:OnAttack(player)
 	
 	-- 1. Calculate Dynamic Hitbox based on Handle (Sword) size
 	local swordLength = handle.Size.Y
-	local hitboxSize = Vector3.new(WeaponConfig.HitboxSize.X, swordLength + 1, WeaponConfig.HitboxSize.Z)
+	local hitboxSize = Vector3.new(WeaponConfig.HitboxSize.X, swordLength + WeaponConfig.HitboxSize.Y, WeaponConfig.HitboxSize.Z)
 	
 	-- [NEW] Apply Range Buff if active
 	local rangeBuff = character:FindFirstChild("RangeBuff")

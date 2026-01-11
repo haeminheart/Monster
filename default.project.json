@@ -12,6 +12,12 @@
         "$path": "src/server"
       }
     },
+    "ServerStorage": {
+      "Tools": {
+        "$className": "Folder",
+        "$path": "src/premium_tools"
+      }
+    },
     "StarterPlayer": {
       "StarterPlayerScripts": {
         "Client": {
