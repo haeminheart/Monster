@@ -3,6 +3,7 @@ local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local WeaponConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponConfig"))
 
 local Player = Players.LocalPlayer
 local PlayerGui = Player:WaitForChild("PlayerGui")
@@ -76,10 +77,29 @@ local function CreateSlot(index)
 	ToolName.TextWrapped = true
 	ToolName.Parent = Slot
 	
+	local DurBG = Instance.new("Frame")
+	DurBG.Name = "DurabilityBG"
+	DurBG.Size = UDim2.new(0.8, 0, 0, 4)
+	DurBG.Position = UDim2.new(0.1, 0, 1, -8)
+	DurBG.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+	DurBG.BorderSizePixel = 0
+	DurBG.Visible = false
+	DurBG.Parent = Slot
+	
+	local DurBar = Instance.new("Frame")
+	DurBar.Name = "Bar"
+	DurBar.Size = UDim2.new(1, 0, 1, 0)
+	DurBar.BackgroundColor3 = Color3.fromRGB(0, 255, 0)
+	DurBar.BorderSizePixel = 0
+	DurBar.Parent = DurBG
+	
 	slots[index] = {
 		Button = Slot,
 		ToolNameLabel = ToolName,
-		Tool = nil
+		DurBG = DurBG,
+		DurBar = DurBar,
+		Tool = nil,
+		Connection = nil
 	}
 	
 	Slot.Activated:Connect(function()
@@ -114,10 +134,54 @@ _G.EquipHotbarSlot = function(index)
 end
 
 -- Update Slot UI when server notifies or assignment happens
+_G.AssignedTools = {} -- [ToolInstance] = true
+
 InventoryRemote.OnClientEvent:Connect(function(action, slotIndex, tool)
 	if action == "SlotUpdated" and slots[slotIndex] then
-		slots[slotIndex].Tool = tool
-		slots[slotIndex].ToolNameLabel.Text = tool and tool.Name or ""
+		local slot = slots[slotIndex]
+		
+		-- Clear previous tool from assignment tracking
+		local oldTool = slot.Tool
+		if oldTool then
+			_G.AssignedTools[oldTool] = nil
+			if slot.Connection then
+				slot.Connection:Disconnect()
+				slot.Connection = nil
+			end
+		end
+		
+		slot.Tool = tool
+		if tool then
+			_G.AssignedTools[tool] = true
+			slot.ToolNameLabel.Text = tool.Name
+			slot.DurBG.Visible = true
+			
+			local durVal = tool:WaitForChild("Durability", 5)
+			if durVal then
+				local config = WeaponConfig[tool.Name]
+				local maxDur = config and config.MaxDurability or 100
+				
+				local function UpdateBar()
+					local percent = math.clamp(durVal.Value / maxDur, 0, 1)
+					slot.DurBar.Size = UDim2.new(percent, 0, 1, 0)
+					slot.DurBar.BackgroundColor3 = Color3.fromHSV(percent * 0.33, 1, 1) -- Green to Red
+				end
+				
+				UpdateBar()
+				slot.Connection = durVal.Changed:Connect(UpdateBar)
+			end
+		else
+			slot.ToolNameLabel.Text = ""
+			slot.DurBG.Visible = false
+		end
+		
+		-- Signal inventory to refresh if it's open
+		if _G.RefreshInventoryUI then
+			_G.RefreshInventoryUI()
+		end
+	elseif action == "Refresh" then
+		-- Full reset (helpful when tools break)
+		if _G.RefreshInventoryUI then _G.RefreshInventoryUI() end
 	end
 end)
 

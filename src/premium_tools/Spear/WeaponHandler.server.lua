@@ -5,6 +5,8 @@ local Tool = script.Parent
 local WeaponConfigModule = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponConfig"))
 local WeaponConfig = WeaponConfigModule[Tool.Name] or WeaponConfigModule.Sword
 local Remote = Tool:WaitForChild("RemoteEvent")
+local InventoryRemote = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("InventoryRemote")
+local InventoryService = require(game:GetService("ServerScriptService"):WaitForChild("Server"):WaitForChild("InventoryService"))
 
 local WeaponHandler = {}
 
@@ -69,6 +71,33 @@ function WeaponHandler:OnAttack(player)
 			
 			hum:TakeDamage(finalDamage)
 			print("Spear hit " .. part.Parent.Name .. " for " .. finalDamage .. " damage!")
+			
+			-- [NEW] Decrease Durability
+			local uniqueId = Tool:FindFirstChild("UniqueID")
+			if uniqueId then
+				local ownedWeapons = player:FindFirstChild("OwnedWeapons")
+				local sourceTool = nil
+				if ownedWeapons then
+					for _, t in ipairs(ownedWeapons:GetChildren()) do
+						local tid = t:FindFirstChild("UniqueID")
+						if tid and tid.Value == uniqueId.Value then
+							sourceTool = t
+							break
+						end
+					end
+				end
+				
+				if sourceTool then
+					local dur = sourceTool:FindFirstChild("Durability")
+					if dur then
+						dur.Value -= 1
+						if dur.Value <= 0 then
+							InventoryService:BreakTool(player, sourceTool)
+							return
+						end
+					end
+				end
+			end
 			
 			-- 4. Play Hit Sound
 			local sound = Instance.new("Sound")

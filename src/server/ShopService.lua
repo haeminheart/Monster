@@ -11,12 +11,14 @@ local ShopService = {}
 function ShopService:Start()
 	print("ShopService Started")
 	
+	local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
+	
 	ShopRemote.OnServerEvent:Connect(function(player, weaponName)
-		self:ProcessPurchase(player, weaponName)
+		self:ProcessPurchase(player, weaponName, InventoryService)
 	end)
 end
 
-function ShopService:ProcessPurchase(player, weaponName)
+function ShopService:ProcessPurchase(player, weaponName, InventoryService)
 	local config = WeaponConfig[weaponName]
 	if not config then
 		warn("ShopService: Invalid weapon name " .. tostring(weaponName))
@@ -31,7 +33,7 @@ function ShopService:ProcessPurchase(player, weaponName)
 		return
 	end
 	
-	-- 1. Setup OwnedWeapons container
+	-- 1. Setup OwnedWeapons container (Ensure it exists)
 	local ownedWeapons = player:FindFirstChild("OwnedWeapons")
 	if not ownedWeapons then
 		ownedWeapons = Instance.new("Folder")
@@ -44,22 +46,13 @@ function ShopService:ProcessPurchase(player, weaponName)
 		-- Deduct price
 		gold.Value -= config.Price
 		
-		-- 3. Give Tool
-		-- Premium tools are now in ServerStorage.Tools
+		-- 3. Give Tool using InventoryService for consistency
 		local serverTools = ServerStorage:FindFirstChild("Tools")
 		local toolTemplate = (serverTools and serverTools:FindFirstChild(weaponName)) or StarterPack:FindFirstChild(weaponName)
 		
 		if toolTemplate then
-			local newTool = toolTemplate:Clone()
-			
-			-- Give unique ID to identify duplicates
-			local uniqueId = Instance.new("StringValue")
-			uniqueId.Name = "UniqueID"
-			uniqueId.Value = game:GetService("HttpService"):GenerateGUID(false)
-			uniqueId.Parent = newTool
-			
-			newTool.Parent = ownedWeapons
-			print("ShopService: " .. player.Name .. " purchased " .. weaponName .. " (ID: " .. uniqueId.Value .. ")")
+			local newTool = InventoryService:GiveTool(player, toolTemplate)
+			print("ShopService: " .. player.Name .. " purchased " .. weaponName .. " (ID: " .. (newTool:FindFirstChild("UniqueID") and newTool.UniqueID.Value or "N/A") .. ")")
 		else
 			warn("ShopService: Tool " .. weaponName .. " not found in ServerStorage.Tools or StarterPack")
 		end

@@ -10,7 +10,7 @@ MonsterConfig.Default = {
 }
 
 MonsterConfig.Zombie = {
-	Health = 50,
+	Health = 100,
 	WalkSpeed = 8,
 	Damage = 15,
 	AttackRange = 4,
@@ -24,8 +24,24 @@ MonsterConfig.Zombie = {
 	}
 }
 
+MonsterConfig.MegaZombie = {
+	Health = 1000,
+	WalkSpeed = 6, -- Slower boss
+	Damage = 40,
+	AttackRange = 8,
+	DetectionRange = 100,
+	AttackCooldown = 3.0,
+	
+	Animations = {
+		Idle = "rbxassetid://507766388",
+		Walk = "rbxassetid://507777826",
+		Attack = "rbxassetid://507768375",
+	}
+}
+
 MonsterConfig.Spawner = {
-	SpawnInterval = 5, -- Check every 5 seconds/respawn time
+	SpawnInterval = 5,
+	BossSpawnInterval = 60, -- 1 minute for boss
 	MonsterType = "Zombie"
 }
 

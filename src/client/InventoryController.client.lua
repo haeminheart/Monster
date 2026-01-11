@@ -1,15 +1,13 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local WeaponConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponConfig"))
 
 local Player = Players.LocalPlayer
 local PlayerGui = Player:WaitForChild("PlayerGui")
 local InventoryRemote = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("InventoryRemote")
 
--- Wait for OwnedWeapons folder
-local ownedWeapons = Player:WaitForChild("OwnedWeapons")
-
--- UI Construction
+-- UI Construction First
 local ScreenGui = Instance.new("ScreenGui")
 ScreenGui.Name = "InventoryGUI"
 ScreenGui.ResetOnSpawn = false
@@ -19,7 +17,7 @@ ScreenGui.Parent = PlayerGui
 local OpenInvBtn = Instance.new("TextButton")
 OpenInvBtn.Name = "OpenInventory"
 OpenInvBtn.Size = UDim2.new(0, 120, 0, 40)
-OpenInvBtn.Position = UDim2.new(0, 130, 1, -60) -- Next to Shop button
+OpenInvBtn.Position = UDim2.new(0, 130, 1, -60)
 OpenInvBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 60)
 OpenInvBtn.BorderSizePixel = 0
 OpenInvBtn.Text = "INVENTORY 🎒"
@@ -72,8 +70,15 @@ Layout.CellSize = UDim2.new(0, 100, 0, 100)
 Layout.CellPadding = UDim2.new(0, 10, 0, 10)
 
 local selectedTool = nil
+local ownedWeapons = nil
 
 local function RefreshInventory()
+    -- Get folder if not yet obtained
+    if not ownedWeapons then
+        ownedWeapons = Player:FindFirstChild("OwnedWeapons")
+    end
+    if not ownedWeapons then return end
+    
 	for _, child in ipairs(Scroll:GetChildren()) do
 		if child:IsA("GuiObject") then child:Destroy() end
 	end
@@ -81,11 +86,21 @@ local function RefreshInventory()
 	for _, tool in ipairs(ownedWeapons:GetChildren()) do
 		if not tool:IsA("Tool") then continue end
 		
+		-- Skip if already assigned to hotbar
+		if _G.AssignedTools and _G.AssignedTools[tool] then
+			continue
+		end
+		
+		local durVal = tool:FindFirstChild("Durability")
+		local config = WeaponConfig[tool.Name]
+		local maxDur = config and config.MaxDurability or 100
+		local currentDur = durVal and durVal.Value or maxDur
+		
 		local ItemBtn = Instance.new("TextButton")
 		ItemBtn.Name = tool.Name
 		ItemBtn.Size = UDim2.new(0, 100, 0, 100)
 		ItemBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 50)
-		ItemBtn.Text = tool.Name
+		ItemBtn.Text = tool.Name .. "\n[" .. math.floor(currentDur) .. "/" .. maxDur .. "]"
 		ItemBtn.TextColor3 = Color3.new(1, 1, 1)
 		ItemBtn.Font = Enum.Font.GothamBold
 		ItemBtn.TextSize = 12
@@ -94,13 +109,11 @@ local function RefreshInventory()
 		Instance.new("UICorner", ItemBtn).CornerRadius = UDim.new(0, 8)
 		
 		ItemBtn.Activated:Connect(function()
-			-- Visual select
 			if selectedTool == tool then
 				selectedTool = nil
 				ItemBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 50)
 			else
 				selectedTool = tool
-				-- Reset others (simpler to just refresh or loop)
 				for _, btn in ipairs(Scroll:GetChildren()) do
 					if btn:IsA("TextButton") then
 						btn.BackgroundColor3 = Color3.fromRGB(45, 45, 50)
@@ -112,6 +125,24 @@ local function RefreshInventory()
 	end
 end
 
+_G.RefreshInventoryUI = RefreshInventory
+
+-- Dynamic connection for new tools
+task.spawn(function()
+    local folder = Player:WaitForChild("OwnedWeapons", 20)
+    if folder then
+        ownedWeapons = folder
+        folder.ChildAdded:Connect(function()
+            task.wait(0.1) -- Wait a frame for server values
+            RefreshInventory()
+        end)
+        folder.ChildRemoved:Connect(RefreshInventory)
+        
+        -- Initial refresh in case we missed early items
+        RefreshInventory()
+    end
+end)
+
 -- Assignment via Keys
 local UserInputService = game:GetService("UserInputService")
 UserInputService.InputBegan:Connect(function(input, processed)
@@ -122,7 +153,6 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		local slotIndex = input.KeyCode.Value - Enum.KeyCode.One.Value + 1
 		InventoryRemote:FireServer("AssignSlot", slotIndex, selectedTool)
 		
-		-- Visual feedback
 		HelpText.Text = "Assigned " .. selectedTool.Name .. " to Slot " .. slotIndex .. "!"
 		HelpText.TextColor3 = Color3.new(0.5, 1, 0.5)
 		task.delay(1, function()
@@ -139,8 +169,5 @@ OpenInvBtn.Activated:Connect(function()
 		RefreshInventory()
 	end
 end)
-
-ownedWeapons.ChildAdded:Connect(RefreshInventory)
-ownedWeapons.ChildRemoved:Connect(RefreshInventory)
 
 print("InventoryController Loaded")
