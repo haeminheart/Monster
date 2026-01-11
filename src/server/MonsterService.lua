@@ -7,6 +7,11 @@ local MonsterAI = require(script.Parent.MonsterAI)
 local MonsterConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MonsterConfig"))
 print("MonsterService: Requires done")
 
+local LOOT_CONFIG = {
+	Zombie = { MinGold = 10, MaxGold = 35 },
+	-- Add more monster types here
+}
+
 local MonsterService = {}
 local activeMonsters = {}
 local spawnerOccupancy = {} -- [SpawnerPart] = MonsterInstance
@@ -33,6 +38,11 @@ function MonsterService:Start()
 		kills.Name = "Kills" -- 'Zombies'에서 'Kills'로 바꿔보겠습니다.
 		kills.Value = 0
 		kills.Parent = leaderstats
+
+		local gold = Instance.new("IntValue")
+		gold.Name = "Gold"
+		gold.Value = 0
+		gold.Parent = leaderstats
 		
 		-- 중요한 부분: 안의 내용물을 다 만들고 나서 마지막에 플레이어에게 넣습니다.
 		leaderstats.Parent = player
@@ -109,13 +119,26 @@ function MonsterService:SpawnMonster(monsterType, spawnerPart)
 	-- Cleanup on death
 	if ai.Humanoid then
 		ai.Humanoid.Died:Connect(function()
-			-- [NEW] Award kill points to the creator
+			-- [NEW] Award point and Gold to killer
 			local creatorTag = ai.Humanoid:FindFirstChild("creator")
 			if creatorTag and creatorTag.Value then
 				local player = creatorTag.Value
-				if player:FindFirstChild("leaderstats") and player.leaderstats:FindFirstChild("Kills") then
-					player.leaderstats.Kills.Value += 1
-					print(player.Name .. " earned a zombie kill!")
+				local leaderstats = player:FindFirstChild("leaderstats")
+				if leaderstats then
+					local kills = leaderstats:FindFirstChild("Kills")
+					if kills then
+						kills.Value += 1
+						print(player.Name .. " earned a zombie kill!")
+					end
+		
+					local gold = leaderstats:FindFirstChild("Gold")
+					if gold then
+						local monsterName = monsterModel.Name
+						local loot = LOOT_CONFIG[monsterName] or { MinGold = 5, MaxGold = 15 }
+						local reward = math.random(loot.MinGold, loot.MaxGold)
+						gold.Value += reward
+						print("MonsterService: Awarded " .. reward .. " Gold to " .. player.Name)
+					end
 				end
 			end
 			

@@ -112,7 +112,7 @@ local function CreateItemRow(name, data)
 	BuyBtn.Size = UDim2.new(0, 100, 0, 40)
 	BuyBtn.Position = UDim2.new(1, -115, 0.5, -20)
 	BuyBtn.BackgroundColor3 = Color3.fromRGB(50, 150, 50)
-	BuyBtn.Text = data.Price == 0 and "FREE" or tostring(data.Price) .. " Kills"
+	BuyBtn.Text = data.Price == 0 and "FREE" or tostring(data.Price) .. " Gold"
 	BuyBtn.TextColor3 = Color3.new(1, 1, 1)
 	BuyBtn.Font = Enum.Font.GothamBold
 	BuyBtn.TextSize = 14
@@ -124,7 +124,7 @@ local function CreateItemRow(name, data)
 		BuyBtn.Text = "BUYING..."
 		ShopRemote:FireServer(name)
 		task.wait(0.5)
-		BuyBtn.Text = data.Price == 0 and "FREE" or tostring(data.Price) .. " Kills"
+		BuyBtn.Text = data.Price == 0 and "FREE" or tostring(data.Price) .. " Gold"
 	end)
 end
 

@@ -11,14 +11,14 @@ local WeaponConfig = {
 		Cooldown = 1.5, -- Slower
 		HitboxSize = Vector3.new(7, 7, 7), -- Larger hitbox
 		AnimationId = "rbxassetid://522635514", -- Temporary: Use same animation for now
-		Price = 10,
+		Price = 500,
 	},
 	Spear = {
 		Damage = 35,
 		Cooldown = 1.0,
 		HitboxSize = Vector3.new(4, 15, 4), -- Range increased from 12 to 15
 		AnimationId = "rbxassetid://522635514", -- Thrust would be better, but slash for now
-		Price = 15,
+		Price = 750,
 	}
 }
 

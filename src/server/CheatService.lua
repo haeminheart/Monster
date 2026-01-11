@@ -49,6 +49,22 @@ function CheatService:HandleCommand(player, message)
 		else
 			warn("CheatService: FAILED! Could not find Kills stat for " .. player.Name)
 		end
+	elseif command == "/givegold" or command == "!givegold" then
+		local amount = tonumber(args[2])
+		if not amount then 
+			print("CheatService: Invalid amount: " .. tostring(args[2]))
+			return 
+		end
+		
+		local leaderstats = player:FindFirstChild("leaderstats")
+		local gold = leaderstats and leaderstats:FindFirstChild("Gold")
+		
+		if gold then
+			gold.Value += amount
+			print("CheatService: SUCCESS! Added " .. amount .. " Gold to " .. player.Name)
+		else
+			warn("CheatService: FAILED! Could not find Gold stat for " .. player.Name)
+		end
 	end
 end
 

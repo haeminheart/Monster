@@ -24,10 +24,10 @@ function ShopService:ProcessPurchase(player, weaponName)
 	end
 	
 	local leaderstats = player:FindFirstChild("leaderstats")
-	local kills = leaderstats and leaderstats:FindFirstChild("Kills")
+	local gold = leaderstats and leaderstats:FindFirstChild("Gold")
 	
-	if not kills then
-		warn("ShopService: Leaderstats or Kills not found for " .. player.Name)
+	if not gold then
+		warn("ShopService: Leaderstats or Gold not found for " .. player.Name)
 		return
 	end
 	
@@ -40,9 +40,9 @@ function ShopService:ProcessPurchase(player, weaponName)
 	end
 	
 	-- 2. Check price
-	if kills.Value >= config.Price then
+	if gold.Value >= config.Price then
 		-- Deduct price
-		kills.Value -= config.Price
+		gold.Value -= config.Price
 		
 		-- 3. Give Tool
 		-- Premium tools are now in ServerStorage.Tools
@@ -64,7 +64,7 @@ function ShopService:ProcessPurchase(player, weaponName)
 			warn("ShopService: Tool " .. weaponName .. " not found in ServerStorage.Tools or StarterPack")
 		end
 	else
-		print("ShopService: " .. player.Name .. " does not have enough kills for " .. weaponName)
+		print("ShopService: " .. player.Name .. " does not have enough Gold for " .. weaponName)
 	end
 end
 

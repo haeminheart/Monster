@@ -13,61 +13,78 @@ screenGui.Parent = pgui
 
 -- Main Container
 local container = Instance.new("Frame")
-container.Name = "MainContainer"
-container.Size = UDim2.new(0, 180, 0, 50)
-container.Position = UDim2.new(0.5, -90, 0.05, 0)-- Top-Center corner
-container.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-container.BackgroundTransparency = 0.3
+container.Name = "MainHUDContainer"
+container.Size = UDim2.new(0, 300, 0, 45) -- Widened for two stats
+container.Position = UDim2.new(0.5, -150, 0, 40)
+container.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+container.BackgroundTransparency = 0.2
 container.BorderSizePixel = 0
 container.Parent = screenGui
 
--- Rounded Corners
-local uiCorner = Instance.new("UICorner")
-uiCorner.CornerRadius = UDim.new(0, 8)
-uiCorner.Parent = container
+local uiCorner = Instance.new("UICorner", container)
+uiCorner.CornerRadius = UDim.new(0, 10)
 
--- Icon (Optional/Stylistic)
-local icon = Instance.new("TextLabel")
-icon.Name = "Icon"
-icon.Size = UDim2.new(0, 40, 1, 0)
-icon.BackgroundTransparency = 1
-icon.Text = "💀"
-icon.TextSize = 24
-icon.Parent = container
+local layout = Instance.new("UIListLayout", container)
+layout.FillDirection = Enum.FillDirection.Horizontal
+layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+layout.VerticalAlignment = Enum.VerticalAlignment.Center
+layout.Padding = UDim.new(0, 20)
 
--- Score Text
-local scoreLabel = Instance.new("TextLabel")
-scoreLabel.Name = "ScoreLabel"
-scoreLabel.Size = UDim2.new(1, -50, 1, 0)
-scoreLabel.Position = UDim2.new(0, 45, 0, 0)
-scoreLabel.BackgroundTransparency = 1
-scoreLabel.Font = Enum.Font.GothamBold
-scoreLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-scoreLabel.TextSize = 20
-scoreLabel.TextXAlignment = Enum.TextXAlignment.Left
-scoreLabel.Text = "KILLS: 0"
-scoreLabel.Parent = container
-
--- 2. Update Logic
-local function UpdateScore()
-	local leaderstats = player:WaitForChild("leaderstats", 5)
-	if not leaderstats then return end
+-- Helper to create stat display
+local function CreateStatDisplay(iconStr, defaultText, color)
+	local frame = Instance.new("Frame")
+	frame.Size = UDim2.new(0, 120, 1, 0)
+	frame.BackgroundTransparency = 1
+	frame.Parent = container
 	
-	local killsVal = leaderstats:WaitForChild("Kills", 5)
-	if not killsVal then return end
+	local icon = Instance.new("TextLabel")
+	icon.Size = UDim2.new(0, 30, 1, 0)
+	icon.BackgroundTransparency = 1
+	icon.Text = iconStr
+	icon.TextSize = 20
+	icon.Parent = frame
 	
-	scoreLabel.Text = "KILLS: " .. tostring(killsVal.Value)
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(1, -35, 1, 0)
+	label.Position = UDim2.new(0, 35, 0, 0)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.GothamBold
+	label.TextColor3 = color or Color3.new(1, 1, 1)
+	label.TextSize = 16
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.Text = defaultText
+	label.Parent = frame
 	
-	-- Anim effect on change
-	killsVal.Changed:Connect(function(newVal)
-		scoreLabel.Text = "KILLS: " .. tostring(newVal)
-		
-		-- Simple punch animation
-		container:TweenSize(UDim2.new(0, 200, 0, 60), "Out", "Quad", 0.1, true)
-		task.wait(0.1)
-		container:TweenSize(UDim2.new(0, 180, 0, 50), "Out", "Quad", 0.1, true)
-	end)
+	return label
 end
 
--- Start updating
-task.spawn(UpdateScore)
+local killsLabel = CreateStatDisplay("💀", "0", Color3.new(1, 1, 1))
+local goldLabel = CreateStatDisplay("💰", "0", Color3.fromRGB(255, 215, 0))
+
+-- 2. Update Logic
+local function SetupStats()
+	local leaderstats = player:WaitForChild("leaderstats", 10)
+	if not leaderstats then return end
+	
+	local function ListenToStat(name, label, prefix)
+		local val = leaderstats:WaitForChild(name, 10)
+		if not val then return end
+		
+		label.Text = tostring(val.Value)
+		
+		val.Changed:Connect(function(newVal)
+			label.Text = tostring(newVal)
+			
+			-- Simple punch animation
+			local originalPos = container.Position
+			container:TweenSize(UDim2.new(0, 320, 0, 50), "Out", "Quad", 0.05, true)
+			task.wait(0.05)
+			container:TweenSize(UDim2.new(0, 300, 0, 45), "Out", "Quad", 0.1, true)
+		end)
+	end
+	
+	ListenToStat("Kills", killsLabel)
+	ListenToStat("Gold", goldLabel)
+end
+
+task.spawn(SetupStats)
