@@ -5,6 +5,7 @@ local ShopService = require(script.ShopService)
 local CheatService = require(script.CheatService)
 local InventoryService = require(script.InventoryService)
 local DataService = require(script.DataService)
+local EnchantService = require(script.EnchantService)
 
 DataService:Start()
 MonsterService:Start()
@@ -12,6 +13,7 @@ PowerupService:Start()
 ShopService:Start()
 CheatService:Start()
 InventoryService:Start()
+EnchantService:Start()
 
 -- Temporary: Spawn a monster for testing after a short delay
 task.delay(5, function()

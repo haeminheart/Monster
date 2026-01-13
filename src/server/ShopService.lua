@@ -51,7 +51,7 @@ function ShopService:ProcessPurchase(player, weaponName, InventoryService)
 		local toolTemplate = (serverTools and serverTools:FindFirstChild(weaponName)) or StarterPack:FindFirstChild(weaponName)
 		
 		if toolTemplate then
-			local newTool = InventoryService:GiveTool(player, toolTemplate)
+			local newTool = InventoryService:GiveTool(player, toolTemplate, nil, nil)
 			print("ShopService: " .. player.Name .. " purchased " .. weaponName .. " (ID: " .. (newTool:FindFirstChild("UniqueID") and newTool.UniqueID.Value or "N/A") .. ")")
 		else
 			warn("ShopService: Tool " .. weaponName .. " not found in ServerStorage.Tools or StarterPack")

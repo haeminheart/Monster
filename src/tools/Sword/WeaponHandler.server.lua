@@ -6,7 +6,10 @@ local WeaponConfigModule = require(ReplicatedStorage:WaitForChild("Shared"):Wait
 local WeaponConfig = WeaponConfigModule[Tool.Name] or WeaponConfigModule.Sword
 local Remote = Tool:WaitForChild("RemoteEvent")
 local InventoryRemote = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("InventoryRemote")
-local InventoryService = require(game:GetService("ServerScriptService"):WaitForChild("Server"):WaitForChild("InventoryService"))
+local ServerScriptService = game:GetService("ServerScriptService")
+local ServerDir = ServerScriptService:WaitForChild("Server")
+local InventoryService = require(ServerDir:WaitForChild("InventoryService"))
+local MonsterService = require(ServerDir:WaitForChild("MonsterService"))
 
 local WeaponHandler = {}
 
@@ -64,7 +67,7 @@ function WeaponHandler:OnAttack(player)
 			-- [NEW] Tag the humanoid for the kill counter
 			self:TagHumanoid(hum, player)
 			
-			-- 3. Deal Damage
+			-- 3. Deal Damage via MonsterService to apply Enchantments
 			local finalDamage = WeaponConfig.Damage
 			local powerBuff = character:FindFirstChild("PowerBuff")
 			if powerBuff and powerBuff:IsA("NumberValue") then
@@ -72,8 +75,8 @@ function WeaponHandler:OnAttack(player)
 				print("POWER BUFF ACTIVE! Multiplied Damage:", finalDamage)
 			end
 			
-			hum:TakeDamage(finalDamage)
-			print("Hit " .. part.Parent.Name .. " for " .. finalDamage .. " damage!")
+			MonsterService:HitMonster(part.Parent, finalDamage, player, Tool)
+			print("Hit " .. part.Parent.Name .. " (Enchantments applied if any)")
 			
 			-- [NEW] Decrease Durability
 			local uniqueId = Tool:FindFirstChild("UniqueID")

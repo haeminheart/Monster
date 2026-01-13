@@ -23,6 +23,11 @@ function MonsterAI.new(model, monsterType)
 	self.Waypoints = {}
 	self.CurrentWaypointIndex = 2
 	
+	-- [NEW] Status Effects
+	self.StatusEffects = {} -- [EffectName] = {ExpireTime, Data}
+	self.IsStunned = false
+	
+	
 	-- Initialize Humanoid properties
 	if self.Humanoid then
 		self.Humanoid.MaxHealth = self.Config.Health
@@ -86,7 +91,88 @@ function MonsterAI:Update(dt)
 		self:SetState("Idle")
 	end
 	
+	self:UpdateStatusEffects(dt)
+	
+	if self.IsStunned then
+		self.Humanoid:MoveTo(self.RootPart.Position)
+		return
+	end
+
 	self:ProcessState()
+end
+
+function MonsterAI:UpdateStatusEffects(dt)
+	local currentTime = tick()
+	local stunActive = false
+	
+	for effectName, effectData in pairs(self.StatusEffects) do
+		if currentTime > effectData.ExpireTime then
+			self.StatusEffects[effectName] = nil
+			-- Reset speed if Ice expired
+			if effectName == "Ice" then
+				self.Humanoid.WalkSpeed = self.Config.WalkSpeed
+			end
+			continue
+		end
+		
+		-- Apply periodic effects
+		if effectName == "Fire" then
+			self.Humanoid:TakeDamage(effectData.DamagePerSecond * dt)
+		elseif effectName == "Poison" then
+			self.Humanoid:TakeDamage(effectData.DamagePerTick * dt)
+		elseif effectName == "Electric" then
+			stunActive = true
+		end
+	end
+	
+	self.IsStunned = stunActive
+end
+
+function MonsterAI:ApplyStatusEffect(effectName, config)
+	local currentTime = tick()
+	
+	if effectName == "Fire" then
+		self.StatusEffects["Fire"] = {
+			ExpireTime = currentTime + config.Duration,
+			DamagePerSecond = config.DamagePerSecond
+		}
+	elseif effectName == "Ice" then
+		self.StatusEffects["Ice"] = {
+			ExpireTime = currentTime + config.Duration
+		}
+		self.Humanoid.WalkSpeed = self.Config.WalkSpeed * config.SlowAmount
+	elseif effectName == "Electric" then
+		if math.random() <= config.StunChance then
+			self.StatusEffects["Electric"] = {
+				ExpireTime = currentTime + config.StunDuration
+			}
+		end
+	elseif effectName == "Poison" then
+		self.StatusEffects["Poison"] = {
+			ExpireTime = currentTime + config.Duration,
+			DamagePerTick = config.TotalDamage / config.Duration
+		}
+	end
+	
+	-- Visual feedback (simple color change)
+	self:ApplyEffectVisual(effectName, config.Color)
+end
+
+function MonsterAI:ApplyEffectVisual(name, color)
+	for _, part in ipairs(self.Model:GetChildren()) do
+		if part:IsA("BasePart") then
+			local highlight = part:FindFirstChild("EffectHighlight") or Instance.new("SelectionBox")
+			highlight.Name = "EffectHighlight"
+			highlight.Adornee = part
+			highlight.Color3 = color
+			highlight.Transparency = 0.5
+			highlight.Parent = part
+			
+			task.delay(1, function()
+				if highlight.Parent then highlight:Destroy() end
+			end)
+		end
+	end
 end
 
 function MonsterAI:SetState(newState)

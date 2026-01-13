@@ -96,12 +96,33 @@ local function RefreshInventory()
 		local maxDur = config and config.MaxDurability or 100
 		local currentDur = durVal and durVal.Value or maxDur
 		
+		local enchant = tool:GetAttribute("EnchantEffect")
+		local enchantEmoji = {
+			Fire = "🔥",
+			Ice = "❄️",
+			Electric = "⚡",
+			Poison = "🧪"
+		}
+		local enchantColors = {
+			Fire = Color3.fromRGB(255, 120, 0),
+			Ice = Color3.fromRGB(120, 200, 255),
+			Electric = Color3.fromRGB(255, 255, 100),
+			Poison = Color3.fromRGB(150, 255, 150)
+		}
+		
 		local ItemBtn = Instance.new("TextButton")
 		ItemBtn.Name = tool.Name
 		ItemBtn.Size = UDim2.new(0, 100, 0, 100)
 		ItemBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 50)
-		ItemBtn.Text = tool.Name .. "\n[" .. math.floor(currentDur) .. "/" .. maxDur .. "]"
-		ItemBtn.TextColor3 = Color3.new(1, 1, 1)
+		
+		local displayText = tool.Name
+		if enchant then
+			displayText = (enchantEmoji[enchant] or "✨") .. " " .. displayText .. "\n" .. "[" .. enchant .. "]"
+		end
+		displayText = displayText .. "\n[" .. math.floor(currentDur) .. "/" .. maxDur .. "]"
+		
+		ItemBtn.Text = displayText
+		ItemBtn.TextColor3 = enchant and enchantColors[enchant] or Color3.new(1, 1, 1)
 		ItemBtn.Font = Enum.Font.GothamBold
 		ItemBtn.TextSize = 12
 		ItemBtn.TextWrapped = true
@@ -121,6 +142,16 @@ local function RefreshInventory()
 				end
 				ItemBtn.BackgroundColor3 = Color3.fromRGB(80, 80, 120)
 			end
+		end)
+		
+		-- [NEW] Real-time Attribute Update
+		local conn
+		conn = tool:GetAttributeChangedSignal("EnchantEffect"):Connect(function()
+			if not ItemBtn or not ItemBtn.Parent then
+				conn:Disconnect()
+				return
+			end
+			RefreshInventory()
 		end)
 	end
 end

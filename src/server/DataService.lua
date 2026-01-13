@@ -106,9 +106,12 @@ function DataService:SaveData(player)
 		local weapons = {}
 		for _, tool in ipairs(ownedFolder:GetChildren()) do
 			local dur = tool:FindFirstChild("Durability")
+			local idVal = tool:FindFirstChild("UniqueID")
 			table.insert(weapons, {
 				Name = tool.Name,
-				Durability = dur and dur.Value or 100
+				ID = idVal and idVal.Value or nil,
+				Durability = dur and dur.Value or 100,
+				Enchant = tool:GetAttribute("EnchantEffect")
 			})
 		end
 		sessionData[player].OwnedWeapons = weapons

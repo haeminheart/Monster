@@ -23,7 +23,8 @@ function InventoryService:Start()
 			local mapping = {}
 			if playerSlots[player] then
 				for slot, tool in pairs(playerSlots[player]) do
-					mapping[tostring(slot)] = tool.Name
+					local idVal = tool:FindFirstChild("UniqueID")
+					mapping[tostring(slot)] = idVal and idVal.Value or tool.Name
 				end
 			end
 			DataService:UpdateHotbarData(player, mapping)
@@ -85,26 +86,36 @@ function InventoryService:InitializePlayer(player, DataService)
             for _, weaponData in ipairs(data.OwnedWeapons) do
                 local weaponName = (type(weaponData) == "table") and weaponData.Name or weaponData
                 local durability = (type(weaponData) == "table") and weaponData.Durability or nil
+                local enchant = (type(weaponData) == "table") and weaponData.Enchant or nil
+                local savedId = (type(weaponData) == "table") and weaponData.ID or nil
                 
                 local serverTools = game:GetService("ServerStorage"):FindFirstChild("Tools")
                 local template = (serverTools and serverTools:FindFirstChild(weaponName)) or StarterPack:FindFirstChild(weaponName)
                 
                 if template then
-                    local tool = self:GiveTool(player, template, durability)
+                    local tool = self:GiveTool(player, template, durability, enchant, savedId)
                     table.insert(createdTools, tool)
                 end
             end
             
             -- 2. Restore Hotbar Assignments
             if data.Hotbar then
-                for slotStr, weaponName in pairs(data.Hotbar) do
+                for slotStr, weaponIdOrName in pairs(data.Hotbar) do
                     local slotIndex = tonumber(slotStr)
-                    -- Find one of the tools we just created that matches the name
+                    -- Find the tool by ID (preferred) or Name (fallback)
                     for _, tool in ipairs(createdTools) do
-                        if tool.Name == weaponName then
+                        local idVal = tool:FindFirstChild("UniqueID")
+                        if (idVal and idVal.Value == weaponIdOrName) or (tool.Name == weaponIdOrName) then
                             self:AssignSlot(player, slotIndex, tool)
-                            -- We remove it from the list if we want to support multiple same-name tools correctly
-                            -- but for now, simple find is fine.
+                            -- CRITICAL: Prevent same tool from being used for multiple slots unless intended
+                            -- But here we actually want to avoid reusing instances if we have duplicates.
+                            -- We remove it from the temporarily created list if it's already used.
+                            for i, v in ipairs(createdTools) do
+                                if v == tool then
+                                    table.remove(createdTools, i)
+                                    break
+                                end
+                            end
                             break
                         end
                     end
@@ -114,15 +125,22 @@ function InventoryService:InitializePlayer(player, DataService)
     end)
 end
 
-function InventoryService:GiveTool(player, template, durability)
+function InventoryService:GiveTool(player, template, durability, enchant, savedId)
 	local ownedFolder = player:FindFirstChild("OwnedWeapons")
 	if not ownedFolder then return end
 	
 	local tool = template:Clone()
-	local id = Instance.new("StringValue")
-	id.Name = "UniqueID"
-	id.Value = game:GetService("HttpService"):GenerateGUID(false)
-	id.Parent = tool
+	local id = tool:FindFirstChild("UniqueID")
+	if not id then
+		id = Instance.new("StringValue")
+		id.Name = "UniqueID"
+		id.Value = savedId or game:GetService("HttpService"):GenerateGUID(false)
+		id.Parent = tool
+	end
+	
+	-- Update ID if restoring from data
+	if type(durability) == "string" then -- If we used a legacy hack, skip, but here let's assume third param is enchant
+	end
 	
 	-- [NEW] Add Durability
 	local config = WeaponConfig[tool.Name]
@@ -132,6 +150,13 @@ function InventoryService:GiveTool(player, template, durability)
 	durVal.Name = "Durability"
 	durVal.Value = durability or maxDur
 	durVal.Parent = tool
+	
+	if enchant then
+		local EnchantService = require(script.Parent:WaitForChild("EnchantService"))
+		task.delay(0.1, function()
+			EnchantService:ApplyEnchantVisuals(tool, enchant)
+		end)
+	end
 	
 	tool.Parent = ownedFolder
 	return tool

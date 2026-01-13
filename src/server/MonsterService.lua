@@ -136,4 +136,40 @@ function MonsterService:SpawnMonster(monsterType, spawnerPart)
     return ai
 end
 
+function MonsterService:HitMonster(monsterModel, damage, player, weapon)
+	local ai = nil
+	for _, a in ipairs(activeMonsters) do
+		if a.Model == monsterModel then
+			ai = a
+			break
+		end
+	end
+	
+	if ai and ai.Humanoid and ai.Humanoid.Health > 0 then
+		-- Tag for credit
+		local tag = ai.Humanoid:FindFirstChild("creator")
+		if not tag then
+			tag = Instance.new("ObjectValue")
+			tag.Name = "creator"
+			tag.Parent = ai.Humanoid
+		end
+		tag.Value = player
+		
+		-- Deal Damage
+		ai.Humanoid:TakeDamage(damage)
+		
+		-- Apply Enchantment
+		if weapon then
+			local enchantType = weapon:GetAttribute("EnchantEffect")
+			if enchantType then
+				local EnchantConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("EnchantConfig"))
+				local config = EnchantConfig[enchantType]
+				if config then
+					ai:ApplyStatusEffect(enchantType, config)
+				end
+			end
+		end
+	end
+end
+
 return MonsterService

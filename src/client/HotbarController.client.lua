@@ -153,7 +153,22 @@ InventoryRemote.OnClientEvent:Connect(function(action, slotIndex, tool)
 		slot.Tool = tool
 		if tool then
 			_G.AssignedTools[tool] = true
-			slot.ToolNameLabel.Text = tool.Name
+			
+			local enchant = tool:GetAttribute("EnchantEffect")
+			local enchantEmoji = { Fire = "🔥", Ice = "❄️", Electric = "⚡", Poison = "🧪" }
+			
+			if enchant then
+				slot.ToolNameLabel.Text = (enchantEmoji[enchant] or "✨") .. " " .. tool.Name
+				local EnchantConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("EnchantConfig"))
+				local config = EnchantConfig[enchant]
+				if config then
+					slot.ToolNameLabel.TextColor3 = config.Color
+				end
+			else
+				slot.ToolNameLabel.Text = tool.Name
+				slot.ToolNameLabel.TextColor3 = Color3.new(1, 1, 1)
+			end
+			
 			slot.DurBG.Visible = true
 			
 			local durVal = tool:WaitForChild("Durability", 5)
@@ -169,6 +184,32 @@ InventoryRemote.OnClientEvent:Connect(function(action, slotIndex, tool)
 				
 				UpdateBar()
 				slot.Connection = durVal.Changed:Connect(UpdateBar)
+			end
+			
+			-- [NEW] Real-time Enchantment Update
+			local enchantConn
+			local function UpdateEnchant()
+				local currentEnchant = tool:GetAttribute("EnchantEffect")
+				local emojis = { Fire = "🔥", Ice = "❄️", Electric = "⚡", Poison = "🧪" }
+				if currentEnchant then
+					slot.ToolNameLabel.Text = (emojis[currentEnchant] or "✨") .. " " .. tool.Name
+					local EnchantConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("EnchantConfig"))
+					local config = EnchantConfig[currentEnchant]
+					if config then
+						slot.ToolNameLabel.TextColor3 = config.Color
+					end
+				else
+					slot.ToolNameLabel.Text = tool.Name
+					slot.ToolNameLabel.TextColor3 = Color3.new(1, 1, 1)
+				end
+			end
+			
+			enchantConn = tool:GetAttributeChangedSignal("EnchantEffect"):Connect(UpdateEnchant)
+			-- Store connection to cleanup later if needed
+			local oldDisconnect = slot.Connection.Disconnect
+			slot.Connection.Disconnect = function()
+				enchantConn:Disconnect()
+				oldDisconnect(slot.Connection)
 			end
 		else
 			slot.ToolNameLabel.Text = ""

@@ -25,9 +25,9 @@ MonsterConfig.Zombie = {
 }
 
 MonsterConfig.MegaZombie = {
-	Health = 1000,
-	WalkSpeed = 6, -- Slower boss
-	Damage = 40,
+	Health = 500,
+	WalkSpeed = 7, -- Slower boss
+	Damage = 35,
 	AttackRange = 8,
 	DetectionRange = 100,
 	AttackCooldown = 3.0,
@@ -41,7 +41,7 @@ MonsterConfig.MegaZombie = {
 
 MonsterConfig.Spawner = {
 	SpawnInterval = 5,
-	BossSpawnInterval = 60, -- 1 minute for boss
+	BossSpawnInterval = 120, -- 2 minute for boss
 	MonsterType = "Zombie"
 }
 
